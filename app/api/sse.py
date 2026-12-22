@@ -1,5 +1,6 @@
 import asyncio
 import json
+import structlog
 from fastapi import APIRouter
 from fastapi.responses import StreamingResponse
 from sqlalchemy import select, func
@@ -8,6 +9,7 @@ from app.database import AsyncSessionLocal
 from app.models.job import Job
 
 router = APIRouter()
+logger = structlog.get_logger(__name__)
 
 async def fetch_job_metrics():
     async with AsyncSessionLocal() as session:
@@ -22,8 +24,11 @@ async def metric_generator():
         try:
             metrics = await fetch_job_metrics()
             yield f"data: {json.dumps(metrics)}\n\n"
-        except Exception as e:
-            yield f"data: {json.dumps({'error': str(e)})}\n\n"
+        except Exception:
+            # Database errors can contain host names and SQL, so log them and
+            # tell the browser only that something failed.
+            logger.exception("Could not read job metrics")
+            yield f"data: {json.dumps({'error': 'metrics unavailable'})}\n\n"
         await asyncio.sleep(2)
 
 @router.get("/stream")

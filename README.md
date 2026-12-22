@@ -282,7 +282,7 @@ data: {"PENDING": 15, "PROCESSING": 3, "COMPLETED": 120, "FAILED": 2, "CANCELLED
 | `FAILED`     | `int`  | Count of failed jobs              |
 | `CANCELLED`  | `int`  | Count of cancelled jobs           |
 
-On error: `data: {"error": "<message>"}\n\n`
+On error: `data: {"error": "metrics unavailable"}\n\n`. Details are in the API log.
 
 ---
 
