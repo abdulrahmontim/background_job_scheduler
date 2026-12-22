@@ -3,6 +3,8 @@ import uuid
 from datetime import datetime, timezone
 import os
 import logging
+import signal
+import sys
 from dotenv import load_dotenv
 from sqlalchemy.exc import ProgrammingError
 import structlog
@@ -56,6 +58,9 @@ async def seed_test_jobs(count: int = 5):
 
 async def main():
     print("\n--- Booting Execution Pipeline ---")
+    if sys.platform != "win32":
+        # "docker stop" sends SIGTERM. Treat it like Ctrl+C.
+        asyncio.get_running_loop().add_signal_handler(signal.SIGTERM, asyncio.current_task().cancel)
     
     # 0. Safely initialize tables
     await init_db()
