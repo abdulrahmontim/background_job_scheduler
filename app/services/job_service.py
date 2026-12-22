@@ -47,7 +47,7 @@ class JobService:
     
     async def cancel_job(self, job_id: UUID):
         
-        job = await self.query.get_job_by_id(job_id)
+        job = await self.query.get_job_for_update(job_id)
         
         if not job:
             return None

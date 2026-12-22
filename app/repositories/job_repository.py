@@ -44,6 +44,11 @@ class JobQuery:
         return job
 
 
+    async def get_job_for_update(self, job_id: UUID):
+        """Lock the row, waiting for a worker that is running this job."""
+        return await self.db.get(Job, job_id, with_for_update=True, populate_existing=True)
+
+
     async def list_jobs(
         self,
         type: Optional[str] = None,
