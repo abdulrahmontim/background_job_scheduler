@@ -21,7 +21,7 @@ ENV PATH="/app/.venv/bin:$PATH"
 COPY pyproject.toml uv.lock ./
 COPY app/ app/
 COPY frontend/ frontend/
-COPY run_worker.py worker_entrypoint.py ./
+COPY run_worker.py ./
 
 EXPOSE 8000
 
