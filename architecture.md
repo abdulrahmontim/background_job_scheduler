@@ -35,6 +35,7 @@ An async-first background job scheduler with a MinHeap priority queue, topologic
 - **Dependencies Column**: JSONB array of parent job UUIDs on the `jobs` table.
 - **Gatekeeper** (`_is_topologically_ready` in `app/scheduler/manager.py` and `app/worker/worker.py`): Before a job enters the heap, all parent IDs are queried. If any parent has `status != 'completed'`, the job is skipped (remains PENDING) until its dependencies clear.
 - **UUID Coercion**: Handles dependencies stored as strings, UUID objects, or JSON strings.
+- **Dead Parents** (`app/scheduler/dependents.py`): Before each poll, PENDING jobs whose parent is FAILED or CANCELLED are cancelled, and jobs cancelled this way return to PENDING once no parent is dead.
 
 ## Phase 6: Real-Time Oscilloscope Dashboard
 
