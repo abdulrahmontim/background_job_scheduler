@@ -39,14 +39,14 @@ uv run python run_worker.py
 ### Automatic deploy
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/YOUR_USER/background_job_scheduler/main/scripts/deploy.sh \
+curl -fsSL https://raw.githubusercontent.com/abdulrahmontim/background_job_scheduler/main/scripts/deploy.sh \
   | bash /dev/stdin your-domain.duckdns.org admin@example.com
 ```
 
 ### Manual deploy
 
 ```bash
-git clone https://github.com/YOUR_USER/background_job_scheduler.git /opt/scheduler
+git clone https://github.com/abdulrahmontim/background_job_scheduler.git /opt/scheduler
 cd /opt/scheduler
 cp .env.example .env          # edit DATABASE_URL, EMAIL_FAILURE_RATE, etc.
 docker compose up --build -d
