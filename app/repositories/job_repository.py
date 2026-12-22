@@ -27,6 +27,13 @@ class JobQuery:
         return job
 
 
+    async def find_missing_ids(self, job_ids: list[UUID]) -> list[UUID]:
+        if not job_ids:
+            return []
+        found = set(await self.db.scalars(select(Job.id).where(Job.id.in_(job_ids))))
+        return [job_id for job_id in job_ids if job_id not in found]
+
+
     async def get_job_by_id(self, job_id: UUID):
         job = await self.db.get(Job, job_id)
         if job and isinstance(job.payload, str):

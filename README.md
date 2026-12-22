@@ -123,7 +123,7 @@ Extra fields not listed above → **422**.
 }
 ```
 
-**Errors:** `422` — missing/invalid fields, out-of-range priority, extra fields.
+**Errors:** `422` — missing/invalid fields, out-of-range priority, extra fields, `type` over 50 characters, `interval` below 1, or dependencies that do not exist.
 
 ---
 

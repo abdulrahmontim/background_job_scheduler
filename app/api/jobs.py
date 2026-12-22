@@ -9,7 +9,10 @@ router = APIRouter()
 
 @router.post("", response_model=JobResponse, status_code=status.HTTP_201_CREATED)
 async def create_job(data: JobCreate, service: JobService = Depends(get_job_service)):
-    return await service.create_job(data)
+    try:
+        return await service.create_job(data)
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e))
 
 @router.get("", response_model=list[JobResponse])
 async def list_jobs(service: JobService = Depends(get_job_service)):

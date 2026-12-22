@@ -18,6 +18,10 @@ class JobService:
     async def create_job(
         self, data: JobCreate
     ):
+        missing = await self.query.find_missing_ids([UUID(d) for d in data.dependencies])
+        if missing:
+            raise ValueError(f"Unknown dependencies: {', '.join(str(m) for m in missing)}")
+
         job = Job(
             type=data.type,
             payload=data.payload,
