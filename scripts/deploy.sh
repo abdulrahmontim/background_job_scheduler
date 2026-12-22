@@ -28,18 +28,19 @@ sudo ufw --force enable
 # ── 3. Clone / pull project ───────────────────
 if [ -d /opt/scheduler ]; then
     cd /opt/scheduler
-    git pull
+    sudo git pull
 else
-    sudo git clone https://github.com/YOUR_USER/background_job_scheduler /opt/scheduler
+    sudo git clone https://github.com/abdulrahmontim/background_job_scheduler /opt/scheduler
     cd /opt/scheduler
 fi
 
 # ── 4. Environment variables ──────────────────
 if [ ! -f .env ]; then
-    cat > .env <<EOF
+    sudo tee .env > /dev/null <<EOF
 POSTGRES_PASSWORD=$(openssl rand -hex 16)
 EMAIL_FAILURE_RATE=0.3
 EOF
+    sudo chmod 600 .env   # it holds the database password
 fi
 
 # ── 5. SSL certificate (Let's Encrypt) ────────

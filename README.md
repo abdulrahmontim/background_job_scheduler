@@ -9,7 +9,7 @@ Live Dashboard: [Link](https://abdulrahmon-scheduler.duckdns.org)
 
 ```bash
 # 1. Start PostgreSQL
-docker compose up db -d
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up db -d
 
 # 2. Copy env vars
 cp .env.example .env
@@ -39,14 +39,14 @@ uv run python run_worker.py
 ### Automatic deploy
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/YOUR_USER/background_job_scheduler/main/scripts/deploy.sh \
+curl -fsSL https://raw.githubusercontent.com/abdulrahmontim/background_job_scheduler/main/scripts/deploy.sh \
   | bash /dev/stdin your-domain.duckdns.org admin@example.com
 ```
 
 ### Manual deploy
 
 ```bash
-git clone https://github.com/YOUR_USER/background_job_scheduler.git /opt/scheduler
+git clone https://github.com/abdulrahmontim/background_job_scheduler.git /opt/scheduler
 cd /opt/scheduler
 cp .env.example .env          # edit DATABASE_URL, EMAIL_FAILURE_RATE, etc.
 docker compose up --build -d
@@ -68,12 +68,24 @@ sudo certbot --nginx --agree-tos --email admin@example.com --domains your-domain
 | Service  | Image          | Command                     |
 |----------|----------------|-----------------------------|
 | `db`     | postgres:16    | —                           |
+| `migrate`| custom build   | `python -m app.migrate` (runs once, before the others) |
 | `api`    | custom build   | `uvicorn app.main:app ...`  |
 | `worker` | custom build   | `python run_worker.py`      |
 
 ```bash
 docker compose logs -f api      # tail API logs
 docker compose logs -f worker   # tail worker logs
+docker compose logs migrate     # see whether the last migration worked
+```
+
+### Changing the database
+
+After changing a model, create a migration and commit it. The next deploy runs it.
+
+```bash
+uv run python -m app.migrate                                 # start from an up-to-date database
+uv run alembic revision --autogenerate -m "describe change"  # then read the file it creates
+uv run python -m app.migrate
 ```
 
 ---
