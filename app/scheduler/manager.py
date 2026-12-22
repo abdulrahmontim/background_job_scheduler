@@ -79,6 +79,7 @@ class JobPoller:
 
     async def _fetch_and_load_jobs(self):
         async with AsyncSessionLocal() as session:
+            nodes = []
             now = datetime.now(timezone.utc)
 
             query = select(Job).where(
@@ -106,9 +107,14 @@ class JobPoller:
                     scheduled_at=job.scheduled_at,
                     created_at=job.created_at
                 )
-                self.heap.push(node)
+                nodes.append(node)
                 loaded_count += 1
                 
             await session.commit()
+
+            # Push only after the commit. Until then these rows are locked, and
+            # a worker that popped one would skip it and lose it for good.
+            for node in nodes:
+                self.heap.push(node)
             if loaded_count > 0:
                 logger.info(f"Loaded {loaded_count} jobs into the MinHeap")
