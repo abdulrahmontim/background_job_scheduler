@@ -127,11 +127,19 @@ Extra fields not listed above → **422**.
 
 ---
 
-### 2. List All Jobs
+### 2. List Jobs
 
 `GET /api/jobs`
 
-Returns all jobs ordered by `created_at` descending (newest first).
+Returns jobs ordered by `created_at` descending (newest first), one page at a time.
+
+**Query params**
+
+| Param    | Default | Description                                      |
+|----------|---------|--------------------------------------------------|
+| `status` | —       | Only jobs with this status, e.g. `failed`        |
+| `limit`  | `50`    | Page size, 1–200                                 |
+| `offset` | `0`     | How many jobs to skip                            |
 
 **Response: `200 OK`**
 
@@ -153,7 +161,7 @@ Returns all jobs ordered by `created_at` descending (newest first).
 ]
 ```
 
-**Errors:** None (always returns array, possibly empty).
+**Errors:** `422` — invalid `status`, `limit` or `offset`.
 
 ---
 
