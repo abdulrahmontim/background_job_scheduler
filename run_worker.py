@@ -1,6 +1,8 @@
 import asyncio
 import os
 import logging
+import signal
+import sys
 from dotenv import load_dotenv
 from sqlalchemy.exc import ProgrammingError
 import structlog
@@ -34,6 +36,9 @@ async def init_db():
 
 async def main():
     print("\n--- Booting Execution Pipeline ---")
+    if sys.platform != "win32":
+        # "docker stop" sends SIGTERM. Treat it like Ctrl+C.
+        asyncio.get_running_loop().add_signal_handler(signal.SIGTERM, asyncio.current_task().cancel)
     
     # 1. Safely initialize tables
     await init_db()
