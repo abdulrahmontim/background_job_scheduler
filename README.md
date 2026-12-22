@@ -68,12 +68,24 @@ sudo certbot --nginx --agree-tos --email admin@example.com --domains your-domain
 | Service  | Image          | Command                     |
 |----------|----------------|-----------------------------|
 | `db`     | postgres:16    | —                           |
+| `migrate`| custom build   | `python -m app.migrate` (runs once, before the others) |
 | `api`    | custom build   | `uvicorn app.main:app ...`  |
 | `worker` | custom build   | `python run_worker.py`      |
 
 ```bash
 docker compose logs -f api      # tail API logs
 docker compose logs -f worker   # tail worker logs
+docker compose logs migrate     # see whether the last migration worked
+```
+
+### Changing the database
+
+After changing a model, create a migration and commit it. The next deploy runs it.
+
+```bash
+uv run python -m app.migrate                                 # start from an up-to-date database
+uv run alembic revision --autogenerate -m "describe change"  # then read the file it creates
+uv run python -m app.migrate
 ```
 
 ---
