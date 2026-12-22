@@ -84,6 +84,14 @@ Base URL: `http://127.0.0.1:8000/api` (dev) / `https://your-domain.duckdns.org/a
 
 Interactive docs: `https://your-domain.duckdns.org/docs`
 
+Every request needs the user name `admin` and the password from `DASHBOARD_PASSWORD` (HTTP Basic). The browser asks for them. From the command line:
+
+```bash
+curl -u admin:change_me http://127.0.0.1:8000/api/jobs
+```
+
+Without the right password the answer is `401`. If the server has no `DASHBOARD_PASSWORD` set, it is `503`.
+
 ---
 
 ### 1. Create a Job
@@ -362,6 +370,7 @@ Cancellation: any status → CANCELLED (except COMPLETED)
 | `STARVATION_CHECK_INTERVAL_SECONDS` | `60`                                         | Starvation daemon tick (s)      |
 | `DLQ_ALERT_THRESHOLD`           | `10`                                             | DLQ count before email alert    |
 | `ALERT_EMAIL`                   | `admin@dilamme.com`                              | Alert recipient                 |
+| `DASHBOARD_PASSWORD`            | —                                                | Dashboard and API password (required) |
 
 ---
 

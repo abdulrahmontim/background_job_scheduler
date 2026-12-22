@@ -24,6 +24,7 @@ services:
     environment:
       DATABASE_URL: postgresql+asyncpg://postgres:${POSTGRES_PASSWORD:-postgres}@db:5432/scheduler_db
       EMAIL_FAILURE_RATE: ${EMAIL_FAILURE_RATE:-0.3}
+      DASHBOARD_PASSWORD: ${DASHBOARD_PASSWORD:-}
     ports:
       - "8000:8000"
     command: >

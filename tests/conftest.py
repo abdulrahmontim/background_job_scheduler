@@ -1,4 +1,5 @@
 import os
+import pytest
 import pytest_asyncio
 from sqlalchemy.ext.asyncio import async_sessionmaker, AsyncSession
 
@@ -7,6 +8,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, AsyncSession
 os.environ["DATABASE_URL"] = "sqlite+aiosqlite:///:memory:"
 
 # 2. Now it is safe to import from your app
+from app.config import get_settings
 from app.database import engine, Base
 
 # 3. Create a dedicated session factory bound strictly to the test engine
@@ -37,3 +39,10 @@ async def db_session():
         yield session
         await session.rollback()
         await session.close()
+
+
+@pytest.fixture(autouse=True)
+def logged_in(monkeypatch):
+    """Most tests are not about the login, so let their requests through."""
+    monkeypatch.setattr("app.auth.is_allowed", lambda authorization: True)
+    monkeypatch.setattr(get_settings(), "DASHBOARD_PASSWORD", "test-password")
