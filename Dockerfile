@@ -19,6 +19,8 @@ COPY --from=builder /app/.venv .venv
 ENV PATH="/app/.venv/bin:$PATH"
 
 COPY pyproject.toml uv.lock ./
+COPY alembic.ini ./
+COPY alembic/ alembic/
 COPY app/ app/
 COPY frontend/ frontend/
 COPY run_worker.py worker_entrypoint.py ./

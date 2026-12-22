@@ -15,12 +15,25 @@ services:
       timeout: 5s
       retries: 5
 
+  # Updates the database, then exits. The api and worker wait for it, and do not
+  # start if it fails.
+  migrate:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+asyncpg://postgres:${POSTGRES_PASSWORD:-postgres}@db:5432/scheduler_db
+    command: python -m app.migrate
+
   api:
     build: .
     restart: unless-stopped
     depends_on:
       db:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     environment:
       DATABASE_URL: postgresql+asyncpg://postgres:${POSTGRES_PASSWORD:-postgres}@db:5432/scheduler_db
       EMAIL_FAILURE_RATE: ${EMAIL_FAILURE_RATE:-0.3}
@@ -35,6 +48,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     environment:
       DATABASE_URL: postgresql+asyncpg://postgres:${POSTGRES_PASSWORD:-postgres}@db:5432/scheduler_db
       EMAIL_FAILURE_RATE: ${EMAIL_FAILURE_RATE:-0.3}

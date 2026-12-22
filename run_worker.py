@@ -4,7 +4,6 @@ from datetime import datetime, timezone
 import os
 import logging
 from dotenv import load_dotenv
-from sqlalchemy.exc import ProgrammingError
 import structlog
 
 from app.logging_config import configure_logging
@@ -18,20 +17,14 @@ from app.scheduler.heap import MinHeap
 from app.scheduler.manager import JobPoller
 from app.worker.worker import WorkerEngine
 from app.config import get_settings
+from app.migrate import migrate
 
 logger = structlog.get_logger(__name__)
 
 async def init_db():
-    """Ensure tables exist, safely ignoring if the Postgres Enum already exists."""
-    try:
-        async with engine.begin() as conn:
-            await conn.run_sync(Base.metadata.create_all)
-            logger.info("Database schemas verified.")
-    except ProgrammingError as e:
-        if "already exists" in str(e):
-            logger.info("Schema or Enum already exists. Proceeding...")
-        else:
-            raise e
+    """Bring the database up to date. Docker has already done it by now."""
+    await asyncio.to_thread(migrate)
+    logger.info("Database schema is up to date.")
 
 async def seed_test_jobs(count: int = 5):
     """Injects fresh PENDING email jobs into the database."""
