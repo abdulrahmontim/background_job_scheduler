@@ -33,7 +33,7 @@ An async-first background job scheduler with a MinHeap priority queue, topologic
 
 ## Phase 5: Topological DAG Resolver
 - **Dependencies Column**: JSONB array of parent job UUIDs on the `jobs` table.
-- **Gatekeeper** (`_is_topologically_ready` in `app/scheduler/manager.py` and `app/worker/worker.py`): Before a job enters the heap, all parent IDs are queried. If any parent has `status != 'completed'`, the job is skipped (remains PENDING) until its dependencies clear.
+- **Gatekeeper** (`dependencies_are_met` in `app/dag/resolver.py`, called by `JobPoller`): Before a job enters the heap, all parent IDs are queried. If any parent has `status != 'completed'`, the job is skipped (remains PENDING) until its dependencies clear.
 - **UUID Coercion**: Handles dependencies stored as strings, UUID objects, or JSON strings.
 
 ## Phase 6: Real-Time Oscilloscope Dashboard
