@@ -187,7 +187,7 @@ Returns jobs where `status == "pending"` and `scheduled_at` is in the past. Limi
 
 `POST /api/jobs/{job_id}/cancel`
 
-Cancels a job. Works on `PENDING`, `PROCESSING`, `FAILED`, and already `CANCELLED` jobs. **Does not** work on `COMPLETED` jobs.
+Cancels a job. Works on `PENDING`, `PROCESSING`, `FAILED`, and already `CANCELLED` jobs. **Does not** work on `COMPLETED` jobs. If the job is running right now, the request waits for it to end, and returns `409` if it completed.
 
 **Path params**
 
