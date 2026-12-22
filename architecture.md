@@ -17,7 +17,7 @@ An async-first background job scheduler with a MinHeap priority queue, topologic
 
 ## Phase 3: Dead Letter Queue
 - **DLQ Table** (`app/models/dlq.py`): Stores permanently failed jobs with original ID, type, payload, error message, and failure timestamp.
-- **Retry API** (`app/api/dlq.py`): `POST /api/dlq/{id}/retry` resurrects a DLQ entry back to the jobs table as PENDING.
+- **Retry API** (`app/api/dlq.py`): `POST /api/dlq/{id}/retry` resets the original job to PENDING and removes the DLQ entry. The job keeps its ID, so dependent jobs can continue. The rule lives in `app/services/dlq_service.py` and is shared with the bulk replay script (`app/scheduler/dlq_manager.py`).
 - **Frontend Control Board**: DLQ table with per-row RETRY button, auto-refreshes every 5 seconds.
 
 ## Phase 4: Starvation Threshold Engine
@@ -35,6 +35,7 @@ An async-first background job scheduler with a MinHeap priority queue, topologic
 - **Dependencies Column**: JSONB array of parent job UUIDs on the `jobs` table.
 - **Gatekeeper** (`_is_topologically_ready` in `app/scheduler/manager.py` and `app/worker/worker.py`): Before a job enters the heap, all parent IDs are queried. If any parent has `status != 'completed'`, the job is skipped (remains PENDING) until its dependencies clear.
 - **UUID Coercion**: Handles dependencies stored as strings, UUID objects, or JSON strings.
+- **Dead Parents** (`app/scheduler/dependents.py`): Before each poll, PENDING jobs whose parent is FAILED or CANCELLED are cancelled, and jobs cancelled this way return to PENDING once no parent is dead.
 
 ## Phase 6: Real-Time Oscilloscope Dashboard
 
