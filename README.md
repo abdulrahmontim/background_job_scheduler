@@ -345,6 +345,9 @@ On error: `data: {"error": "<message>"}\n\n`
                               └──────────┘
 
 Cancellation: any status → CANCELLED (except COMPLETED)
+
+A PENDING job is cancelled automatically when a job it depends on fails for good
+or is cancelled. If that job is retried, the waiting job returns to PENDING.
 ```
 
 ---
