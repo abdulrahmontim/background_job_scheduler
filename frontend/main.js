@@ -64,6 +64,12 @@ function showToast(msg, type) {
     bootstrap.Toast.getOrCreateInstance(toast).show();
 }
 
+// FastAPI sends a list of problems for validation errors, and text otherwise.
+function errorText(detail) {
+    if (!Array.isArray(detail)) return detail;
+    return detail.map(e => `${e.loc.slice(1).join('.')}: ${e.msg}`).join('; ');
+}
+
 let sseConnected = false;
 
 function connectSSE() {
@@ -182,7 +188,7 @@ window.submitJob = async function () {
         });
         if (!res.ok) {
             const err = await res.json();
-            showToast(err.detail || 'Failed to create job', 'danger');
+            showToast(errorText(err.detail) || 'Failed to create job', 'danger');
             return;
         }
         showToast('Job created successfully!', 'success');
