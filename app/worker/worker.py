@@ -170,6 +170,7 @@ class WorkerEngine:
                         error_message=job.error_message
                     )
                     session.add(dlq)
+                    await session.flush()  # so the count below includes this entry
 
                     dlq_count = await session.scalar(select(func.count(DeadLetterJob.id)))
                     if dlq_count and dlq_count >= settings.DLQ_ALERT_THRESHOLD:
