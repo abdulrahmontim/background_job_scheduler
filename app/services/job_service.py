@@ -24,6 +24,7 @@ class JobService:
             scheduled_at=data.scheduled_at,
             interval=data.interval,
             priority=data.priority,
+            effective_priority=data.priority,
             dependencies=data.dependencies or [],
         )
         
