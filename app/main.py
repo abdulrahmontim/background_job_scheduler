@@ -2,8 +2,8 @@ import os
 import logging
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
-from fastapi.middleware.cors import CORSMiddleware
 
+from app.auth import PasswordMiddleware
 from app.api.router import router as api_router
 from app.logging_config import configure_logging
 
@@ -15,14 +15,10 @@ app = FastAPI(
     description="API and Telemetry Dashboard"
 )
 
-# CORS configuration
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+# The dashboard is served from this same address, so no other site needs access.
+# Do not add CORS for "*": the browser remembers the password, and other sites
+# could then use the API in the name of whoever is logged in.
+app.add_middleware(PasswordMiddleware)
 
 # 1. Mount the API Routes
 app.include_router(api_router, prefix="/api")
