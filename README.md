@@ -239,7 +239,7 @@ Returns all DLQ entries ordered by `failed_at` descending.
 
 `POST /api/dlq/{dlq_id}/retry`
 
-Resurrects a DLQ entry as a brand new `PENDING` job with a fresh UUID, reset retry count, and immediate scheduling.
+Puts the original job back to `PENDING` with a reset retry count and immediate scheduling, and removes the DLQ entry. The job keeps its ID, priority and dependencies, so jobs that depend on it are unblocked once it completes.
 
 **Path params**
 
@@ -253,7 +253,7 @@ Resurrects a DLQ entry as a brand new `PENDING` job with a fresh UUID, reset ret
 
 ```json
 {
-  "message": "Job resurrected from DLQ. New job ID: 0194f2c3-..."
+  "message": "Job resurrected from DLQ. Job ID: 0194f2a1-..."
 }
 ```
 
@@ -341,7 +341,7 @@ On error: `data: {"error": "<message>"}\n\n`
                                    │ manual retry
                                    ▼
                               ┌──────────┐
-                              │ PENDING  │  (new job)
+                              │ PENDING  │  (same job)
                               └──────────┘
 
 Cancellation: any status → CANCELLED (except COMPLETED)

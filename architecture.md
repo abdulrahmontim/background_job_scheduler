@@ -17,7 +17,7 @@ An async-first background job scheduler with a MinHeap priority queue, topologic
 
 ## Phase 3: Dead Letter Queue
 - **DLQ Table** (`app/models/dlq.py`): Stores permanently failed jobs with original ID, type, payload, error message, and failure timestamp.
-- **Retry API** (`app/api/dlq.py`): `POST /api/dlq/{id}/retry` resurrects a DLQ entry back to the jobs table as PENDING.
+- **Retry API** (`app/api/dlq.py`): `POST /api/dlq/{id}/retry` resets the original job to PENDING and removes the DLQ entry. The job keeps its ID, so dependent jobs can continue. The rule lives in `app/services/dlq_service.py` and is shared with the bulk replay script (`app/scheduler/dlq_manager.py`).
 - **Frontend Control Board**: DLQ table with per-row RETRY button, auto-refreshes every 5 seconds.
 
 ## Phase 4: Starvation Threshold Engine
