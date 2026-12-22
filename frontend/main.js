@@ -24,6 +24,13 @@ if (navbarToggler && navbarCollapse) {
     });
 }
 
+// Job data comes from anyone who can call the API. Escape it before putting it
+// into innerHTML, or a job could run scripts in every visitor's browser.
+function escapeHtml(value) {
+    const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+    return String(value).replace(/[&<>"']/g, c => entities[c]);
+}
+
 function formatWAT(utcString) {
     if (!utcString) return '-';
     const date = new Date(utcString);
@@ -111,7 +118,7 @@ async function fetchJobs() {
             const canCancel = job.status === 'PENDING' || job.status === 'PROCESSING';
             tr.innerHTML = `
                 <td><a href="#" class="text-decoration-none font-monospace small job-id-link" onclick="viewJobDetails('${job.id}')" title="Click to view details">${job.id.substring(0, 8)}...</a></td>
-                <td><span class="badge bg-secondary">${job.type}</span></td>
+                <td><span class="badge bg-secondary">${escapeHtml(job.type)}</span></td>
                 <td>${job.priority}</td>
                 <td>${statusBadge(job.status)}</td>
                 <td>${job.retry_count}</td>
@@ -214,8 +221,8 @@ async function fetchDLQ() {
             tr.innerHTML = `
                 <td class="text-nowrap">${formatWAT(dlq.failed_at)}</td>
                 <td><code class="text-muted">${dlq.original_job_id.substring(0, 8)}...</code></td>
-                <td><span class="badge bg-secondary">${dlq.type}</span></td>
-                <td><span class="error-cell" title="${errMsg.replace(/"/g, '&quot;')}">${errMsg.length > 80 ? errMsg.substring(0, 80) + '...' : errMsg}</span></td>
+                <td><span class="badge bg-secondary">${escapeHtml(dlq.type)}</span></td>
+                <td><span class="error-cell" title="${escapeHtml(errMsg)}">${escapeHtml(errMsg.length > 80 ? errMsg.substring(0, 80) + '...' : errMsg)}</span></td>
                 <td class="text-end"><button class="btn btn-sm btn-green fw-bold shadow-sm" onclick="retryJob('${dlq.id}')">RETRY</button></td>
             `;
             tbody.appendChild(tr);
@@ -256,7 +263,7 @@ window.viewJobDetails = async function (jobId) {
                     <div class="card bg-body-tertiary border p-3 h-100">
                         <h6 class="fw-bold text-muted text-uppercase small mb-2">Identity</h6>
                         <p class="mb-1"><strong>ID:</strong> <code>${job.id}</code></p>
-                        <p class="mb-1"><strong>Type:</strong> <span class="badge bg-secondary">${job.type}</span></p>
+                        <p class="mb-1"><strong>Type:</strong> <span class="badge bg-secondary">${escapeHtml(job.type)}</span></p>
                         <p class="mb-1"><strong>Status:</strong> ${statusBadge(job.status)}</p>
                         <p class="mb-0"><strong>Interval:</strong> ${intervalLabel(job.interval) || 'None (one-off)'}</p>
                     </div>
@@ -279,27 +286,27 @@ window.viewJobDetails = async function (jobId) {
                 <div class="col-12">
                     <div class="card bg-body-tertiary border p-3">
                         <h6 class="fw-bold text-muted text-uppercase small mb-2">Payload</h6>
-                        <pre class="mb-0 font-monospace small" style="max-height: 200px; overflow-y: auto;">${JSON.stringify(job.payload, null, 2)}</pre>
+                        <pre class="mb-0 font-monospace small" style="max-height: 200px; overflow-y: auto;">${escapeHtml(JSON.stringify(job.payload, null, 2))}</pre>
                     </div>
                 </div>
                 ${job.dependencies && job.dependencies.length ? `
                 <div class="col-12">
                     <div class="card bg-body-tertiary border p-3">
                         <h6 class="fw-bold text-muted text-uppercase small mb-2">Dependencies</h6>
-                        <p class="mb-0 small">${job.dependencies.map(d => `<code>${d}</code>`).join(', ')}</p>
+                        <p class="mb-0 small">${job.dependencies.map(d => `<code>${escapeHtml(d)}</code>`).join(', ')}</p>
                     </div>
                 </div>` : ''}
                 ${job.error_message ? `
                 <div class="col-12">
                     <div class="card bg-danger bg-opacity-10 border-danger p-3">
                         <h6 class="fw-bold text-danger text-uppercase small mb-2">Error</h6>
-                        <pre class="mb-0 font-monospace small text-danger">${job.error_message}</pre>
+                        <pre class="mb-0 font-monospace small text-danger">${escapeHtml(job.error_message)}</pre>
                     </div>
                 </div>` : ''}
             </div>
         `;
     } catch (err) {
-        body.innerHTML = `<div class="alert alert-danger mb-0">Failed to load job details: ${err.message}</div>`;
+        body.innerHTML = `<div class="alert alert-danger mb-0">Failed to load job details: ${escapeHtml(err.message)}</div>`;
     }
 };
 
