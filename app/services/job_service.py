@@ -31,8 +31,8 @@ class JobService:
         return created_job
     
 
-    async def list_jobs(self):
-        response = await self.query.list_jobs()
+    async def list_jobs(self, status: JobStatus | None = None, limit: int = 50, offset: int = 0):
+        response = await self.query.list_jobs(status=status, limit=limit, offset=offset)
         return response
     
     

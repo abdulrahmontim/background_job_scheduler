@@ -1,7 +1,8 @@
-from fastapi import APIRouter, Depends, status, HTTPException
+from fastapi import APIRouter, Depends, status, HTTPException, Query
 from uuid import UUID
 
 from app.dependencies import get_job_service
+from app.models.job import JobStatus
 from app.schemas.job import JobCreate, JobResponse
 from app.services.job_service import JobService
 
@@ -12,8 +13,13 @@ async def create_job(data: JobCreate, service: JobService = Depends(get_job_serv
     return await service.create_job(data)
 
 @router.get("", response_model=list[JobResponse])
-async def list_jobs(service: JobService = Depends(get_job_service)):
-    return await service.list_jobs()
+async def list_jobs(
+    job_status: JobStatus | None = Query(default=None, alias="status"),
+    limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
+    service: JobService = Depends(get_job_service),
+):
+    return await service.list_jobs(status=job_status, limit=limit, offset=offset)
 
 @router.get("/pending/due", response_model=list[JobResponse])
 async def get_pending_due_jobs(service: JobService = Depends(get_job_service)):
