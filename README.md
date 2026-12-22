@@ -9,7 +9,7 @@ Live Dashboard: [Link](https://abdulrahmon-scheduler.duckdns.org)
 
 ```bash
 # 1. Start PostgreSQL
-docker compose up db -d
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up db -d
 
 # 2. Copy env vars
 cp .env.example .env
