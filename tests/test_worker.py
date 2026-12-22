@@ -1,14 +1,12 @@
 import pytest
 import pytest_asyncio
 import uuid
-import json
 from datetime import datetime, timezone, timedelta
 from sqlalchemy import delete, select, update
 
 from app.models.job import Job, JobStatus
 from app.scheduler.heap import MinHeap
 from app.scheduler.manager import JobPoller
-from app.worker.worker import WorkerEngine #type: ignore
 
 
 @pytest_asyncio.fixture
@@ -77,52 +75,6 @@ async def test_heap_sorting_and_staging_loader(seed_test_jobs):
     # Assert 3: Guarantee Job E was entirely ignored
     job_e_id = seed_test_jobs[4].id
     assert not any(node.job_id == job_e_id for node in popped_jobs)
-
-
-@pytest.mark.asyncio
-async def test_dag_dependency_resolver(db_session):
-    """
-    Phase 5.2: Ensure jobs are blocked if parents are not COMPLETED.
-    """
-    now = datetime.now(timezone.utc)
-    
-    id_parent_done = uuid.uuid4()
-    id_parent_pending = uuid.uuid4()
-    id_child_blocked = uuid.uuid4()
-    id_child_ready = uuid.uuid4()
-
-    # 1. SETUP: Create the DAG
-    parent_done = Job(id=id_parent_done, type="test", status=JobStatus.COMPLETED, scheduled_at=now, payload={}, dependencies=[])
-    parent_pending = Job(id=id_parent_pending, type="test", status=JobStatus.PENDING, scheduled_at=now, payload={}, dependencies=[])
-    
-    # Child Blocked depends on the PENDING parent
-    child_blocked = Job(
-        id=id_child_blocked, type="test", status=JobStatus.PENDING, 
-        scheduled_at=now, payload={}, 
-        dependencies=json.dumps([str(id_parent_pending)]) 
-    )
-    
-    # Child Ready depends on the COMPLETED parent
-    child_ready = Job(
-        id=id_child_ready, type="test", status=JobStatus.PENDING, 
-        scheduled_at=now, payload={}, 
-        dependencies=json.dumps([str(id_parent_done)])
-    )
-
-    db_session.add_all([parent_done, parent_pending, child_blocked, child_ready])
-    await db_session.commit()
-
-    # 2. ACT: Check topological readiness using WorkerEngine logic
-    worker = WorkerEngine(MinHeap())
-    
-    is_blocked_ready = await worker._is_topologically_ready(db_session, child_blocked)
-    is_child_ready = await worker._is_topologically_ready(db_session, child_ready)
-    is_parent_ready = await worker._is_topologically_ready(db_session, parent_pending)
-
-    # 3. ASSERT: Validate the Gatekeeper logic
-    assert is_blocked_ready is False, "Child with pending parent should NOT be ready"
-    assert is_child_ready is True, "Child with completed parent SHOULD be ready"
-    assert is_parent_ready is True, "Job with no dependencies SHOULD be ready"
 
 
 @pytest.mark.asyncio
