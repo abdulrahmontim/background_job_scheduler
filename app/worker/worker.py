@@ -28,6 +28,13 @@ class WorkerEngine:
         self.heap = heap
         self.is_running = False
         self._daemon_task = None
+        self._tasks: set[asyncio.Task] = set()
+
+    def _on_job_done(self, task: asyncio.Task):
+        self._tasks.discard(task)
+        self.semaphore.release()
+        if not task.cancelled() and task.exception():
+            logger.error(f"Job task crashed: {task.exception()!r}")
 
     async def start(self):
         self.is_running = True
@@ -39,9 +46,13 @@ class WorkerEngine:
         try:
             while self.is_running:
                 if not self.heap.is_empty():
+                    # Wait for a free slot before popping, so the slot always
+                    # goes to the most urgent job at that moment.
+                    await self.semaphore.acquire()
                     node = self.heap.pop()
-                    if node is not None:
-                        await self._process_job(node.job_id)
+                    task = asyncio.create_task(self._process_job(node.job_id))
+                    self._tasks.add(task)
+                    task.add_done_callback(self._on_job_done)
                 else:
                     await self._poll_database()
                     await asyncio.sleep(self.poll_interval)
@@ -52,6 +63,9 @@ class WorkerEngine:
             self.is_running = False
             if self._daemon_task:
                 self._daemon_task.cancel()
+            if self._tasks:
+                logger.info(f"Waiting for {len(self._tasks)} running jobs to finish...")
+                await asyncio.gather(*self._tasks, return_exceptions=True)
             logger.info("Worker stopped.")
             
     async def stop(self):
