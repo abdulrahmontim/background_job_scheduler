@@ -67,7 +67,7 @@ async def main():
     heap = MinHeap()
     
     # 3. Boot the Producer (polls DB every 3 seconds) and Consumer
-    loader = JobPoller(heap, poll_interval=3)
+    loader = JobPoller(heap, poll_interval=get_settings().WORKER_POLL_INTERVAL)
     worker = WorkerEngine(heap)
 
     # 4. Run both infinite loops side-by-side

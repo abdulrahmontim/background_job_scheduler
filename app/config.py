@@ -7,9 +7,9 @@ class Settings(BaseSettings):
     WORKER_POLL_INTERVAL: float = 3.0
     EMAIL_FAILURE_RATE: float = 0.0
     MAX_RETRIES: int = 3
-    CONCURRENCY_LIMIT: float = 10
-    STARVATION_THRESHOLD_SECONDS: int = 120
-    STARVATION_CHECK_INTERVAL_SECONDS: int = 30
+    CONCURRENCY_LIMIT: int = 10
+    STARVATION_THRESHOLD_SECONDS: int = 900
+    STARVATION_CHECK_INTERVAL_SECONDS: int = 60
     DLQ_ALERT_THRESHOLD: int = 10
     ALERT_EMAIL: str = "admin@dilamme.com"
     
