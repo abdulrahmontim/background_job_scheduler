@@ -1,6 +1,4 @@
 import asyncio
-import uuid
-from datetime import datetime, timezone
 import os
 import logging
 from dotenv import load_dotenv
@@ -12,8 +10,8 @@ configure_logging()
 
 logging.getLogger("sqlalchemy.engine").setLevel(logging.WARNING)
 
-from app.database import AsyncSessionLocal, engine, Base
-from app.models.job import Job, JobStatus
+from app.database import engine, Base
+from app.models import dlq, job  # noqa: F401  registers the tables on Base
 from app.scheduler.heap import MinHeap
 from app.scheduler.manager import JobPoller
 from app.worker.worker import WorkerEngine
@@ -33,36 +31,12 @@ async def init_db():
         else:
             raise e
 
-async def seed_test_jobs(count: int = 5):
-    """Injects fresh PENDING email jobs into the database."""
-    async with AsyncSessionLocal() as session:
-        now = datetime.now(timezone.utc)
-        jobs = [
-            Job(
-                id=uuid.uuid4(),
-                type="email",
-                payload={"email": f"engineer_{i}@example.com", "subject": f"Concurrent Load Test {i}"},
-                priority=2,
-                effective_priority=2,
-                scheduled_at=now,
-                status=JobStatus.PENDING,
-                retry_count=0,
-                dependencies=[]
-            ) for i in range(count)
-        ]
-        session.add_all(jobs)
-        await session.commit()
-        logger.info(f"Seeded {count} test email jobs into the database.")
-
 async def main():
     print("\n--- Booting Execution Pipeline ---")
     
-    # 0. Safely initialize tables
+    # 1. Safely initialize tables
     await init_db()
     
-    # 1. Seed the database with some jobs to process
-    await seed_test_jobs(5)
-
     # 2. Initialize the shared memory architecture
     heap = MinHeap()
     

@@ -20,6 +20,9 @@ uv run uvicorn app.main:app --reload --port 8000
 
 # 4. In another terminal, run the worker
 uv run python run_worker.py
+
+# 5. Optional: add 5 sample email jobs to watch it work
+uv run python -m scripts.seed_jobs 5
 ```
 
 - **Dashboard:** http://127.0.0.1:8000
