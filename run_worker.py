@@ -14,6 +14,7 @@ from app.database import engine, Base
 from app.models import dlq, job  # noqa: F401  registers the tables on Base
 from app.scheduler.heap import MinHeap
 from app.scheduler.manager import JobPoller
+from app.worker.recovery import WorkerPresence
 from app.worker.worker import WorkerEngine
 from app.config import get_settings
 
@@ -44,6 +45,10 @@ async def main():
     loader = JobPoller(heap, poll_interval=3)
     worker = WorkerEngine(heap)
 
+    # Rescue jobs from a crashed worker before polling begins
+    presence = WorkerPresence(engine)
+    await presence.start()
+
     # 4. Run both infinite loops side-by-side
     try:
         await asyncio.gather(
@@ -52,6 +57,8 @@ async def main():
         )
     except asyncio.CancelledError:
         pass
+    finally:
+        await presence.stop()
 
 if __name__ == "__main__":
     try:

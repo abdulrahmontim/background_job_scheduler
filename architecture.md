@@ -15,6 +15,8 @@ An async-first background job scheduler with a MinHeap priority queue, topologic
 - **Exponential Backoff**: Failed jobs retry with `2^retry_count` delay (jittered). After 3 failures, routed to the Dead Letter Queue.
 - **Email Handler** (`app/handlers/email_handler.py`): Simulated email processing with configurable failure rate.
 
+- **Crash Recovery** (`app/worker/recovery.py`): On start, jobs left in `PROCESSING` by a dead worker go back to PENDING. This only happens when no other worker is alive, which is checked with a Postgres advisory lock. A job may therefore run twice if the worker dies after doing the work but before saving it, so handlers should be safe to repeat.
+
 ## Phase 3: Dead Letter Queue
 - **DLQ Table** (`app/models/dlq.py`): Stores permanently failed jobs with original ID, type, payload, error message, and failure timestamp.
 - **Retry API** (`app/api/dlq.py`): `POST /api/dlq/{id}/retry` resurrects a DLQ entry back to the jobs table as PENDING.
