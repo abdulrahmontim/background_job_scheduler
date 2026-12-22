@@ -37,13 +37,13 @@ function formatWAT(utcString) {
 
 function statusBadge(status) {
     const map = {
-        PENDING: 'bg-warning text-dark status-pending',
-        PROCESSING: 'bg-primary status-processing',
-        COMPLETED: 'bg-success status-completed',
-        FAILED: 'bg-danger status-failed',
-        CANCELLED: 'bg-secondary status-cancelled'
+        pending: 'bg-warning text-dark status-pending',
+        processing: 'bg-primary status-processing',
+        completed: 'bg-success status-completed',
+        failed: 'bg-danger status-failed',
+        cancelled: 'bg-secondary status-cancelled'
     };
-    return `<span class="badge fs-6 px-3 py-2 ${map[status] || 'bg-secondary'}">${status}</span>`;
+    return `<span class="badge fs-6 px-3 py-2 ${map[status] || 'bg-secondary'}">${status.toUpperCase()}</span>`;
 }
 
 function intervalLabel(seconds) {
@@ -108,7 +108,7 @@ async function fetchJobs() {
 
         jobs.forEach(job => {
             const tr = document.createElement('tr');
-            const canCancel = job.status === 'PENDING' || job.status === 'PROCESSING';
+            const canCancel = job.status === 'pending' || job.status === 'processing';
             tr.innerHTML = `
                 <td><a href="#" class="text-decoration-none font-monospace small job-id-link" onclick="viewJobDetails('${job.id}')" title="Click to view details">${job.id.substring(0, 8)}...</a></td>
                 <td><span class="badge bg-secondary">${job.type}</span></td>
