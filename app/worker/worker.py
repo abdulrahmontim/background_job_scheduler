@@ -2,7 +2,6 @@ import asyncio
 import structlog
 import json
 import uuid
-import os
 from datetime import datetime, timezone, timedelta
 from sqlalchemy import select, func
 from random import uniform
@@ -20,9 +19,9 @@ settings = get_settings()
 
 class WorkerEngine:
     def __init__(self, heap: MinHeap):
-        self.poll_interval = float(os.getenv("WORKER_POLL_INTERVAL", 3.0))
-        self.max_retries = int(os.getenv("MAX_RETRIES", 3))
-        self.concurrency_limit = int(os.getenv("CONCURRENCY_LIMIT", 10))
+        self.poll_interval = settings.WORKER_POLL_INTERVAL
+        self.max_retries = settings.MAX_RETRIES
+        self.concurrency_limit = settings.CONCURRENCY_LIMIT
         self.semaphore = asyncio.Semaphore(self.concurrency_limit)
         
         self.heap = heap
@@ -153,14 +152,14 @@ class WorkerEngine:
                 delay = backoff_seconds[idx]
                 backoff = delay * uniform(0.8, 1.2)
                 
-                if job.retry_count < 3:
+                if job.retry_count < self.max_retries:
                     job.scheduled_at = datetime.now(timezone.utc) + timedelta(seconds=backoff)
                     job.status = JobStatus.PENDING
                     
-                    logger.warning(f"Job {job.id} failed. Retrying in {backoff:.2f}s (Attempt {job.retry_count}/3)")
+                    logger.warning(f"Job {job.id} failed. Retrying in {backoff:.2f}s (Attempt {job.retry_count}/{self.max_retries})")
                 else:
                     job.status = JobStatus.FAILED
-                    logger.error(f"Job {job.id} permanently failed (Attempt 3/3). Routing to DLQ.")
+                    logger.error(f"Job {job.id} permanently failed (Attempt {job.retry_count}/{self.max_retries}). Routing to DLQ.")
                     
                     dlq = DeadLetterJob(
                         id=uuid.uuid4(),

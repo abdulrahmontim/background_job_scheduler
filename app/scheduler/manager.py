@@ -14,7 +14,7 @@ logger = structlog.get_logger(__name__)
 
 
 class JobPoller:
-    def __init__(self, heap: MinHeap, poll_interval: int = 5):
+    def __init__(self, heap: MinHeap, poll_interval: float = 5):
         self.heap = heap
         self.poll_interval = poll_interval
         self.is_running = False

@@ -75,8 +75,8 @@ An async-first background job scheduler with a MinHeap priority queue, topologic
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `DATABASE_URL` | `postgresql+asyncpg://...` | Async PostgreSQL DSN |
-| `STARVATION_THRESHOLD_SECONDS` | 120 | Seconds before job considered starved |
-| `STARVATION_CHECK_INTERVAL_SECONDS` | 30 | Daemon tick interval |
+| `STARVATION_THRESHOLD_SECONDS` | 900 | Seconds before job considered starved |
+| `STARVATION_CHECK_INTERVAL_SECONDS` | 60 | Daemon tick interval |
 | `WORKER_POLL_INTERVAL` | 3.0 | Worker DB poll interval (seconds) |
 | `MAX_RETRIES` | 3 | Max retry attempts before DLQ |
 | `CONCURRENCY_LIMIT` | 10 | Max concurrent job executions |
