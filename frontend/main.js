@@ -44,13 +44,13 @@ function formatWAT(utcString) {
 
 function statusBadge(status) {
     const map = {
-        PENDING: 'bg-warning text-dark status-pending',
-        PROCESSING: 'bg-primary status-processing',
-        COMPLETED: 'bg-success status-completed',
-        FAILED: 'bg-danger status-failed',
-        CANCELLED: 'bg-secondary status-cancelled'
+        pending: 'bg-warning text-dark status-pending',
+        processing: 'bg-primary status-processing',
+        completed: 'bg-success status-completed',
+        failed: 'bg-danger status-failed',
+        cancelled: 'bg-secondary status-cancelled'
     };
-    return `<span class="badge fs-6 px-3 py-2 ${map[status] || 'bg-secondary'}">${status}</span>`;
+    return `<span class="badge fs-6 px-3 py-2 ${map[status] || 'bg-secondary'}">${status.toUpperCase()}</span>`;
 }
 
 function intervalLabel(seconds) {
@@ -69,6 +69,12 @@ function showToast(msg, type) {
     toast.className = `toast align-items-center border-0 text-bg-${type || 'success'}`;
     body.textContent = msg;
     bootstrap.Toast.getOrCreateInstance(toast).show();
+}
+
+// FastAPI sends a list of problems for validation errors, and text otherwise.
+function errorText(detail) {
+    if (!Array.isArray(detail)) return detail;
+    return detail.map(e => `${e.loc.slice(1).join('.')}: ${e.msg}`).join('; ');
 }
 
 let sseConnected = false;
@@ -115,7 +121,7 @@ async function fetchJobs() {
 
         jobs.forEach(job => {
             const tr = document.createElement('tr');
-            const canCancel = job.status === 'PENDING' || job.status === 'PROCESSING';
+            const canCancel = job.status === 'pending' || job.status === 'processing';
             tr.innerHTML = `
                 <td><a href="#" class="text-decoration-none font-monospace small job-id-link" onclick="viewJobDetails('${job.id}')" title="Click to view details">${job.id.substring(0, 8)}...</a></td>
                 <td><span class="badge bg-secondary">${escapeHtml(job.type)}</span></td>
@@ -189,7 +195,7 @@ window.submitJob = async function () {
         });
         if (!res.ok) {
             const err = await res.json();
-            showToast(err.detail || 'Failed to create job', 'danger');
+            showToast(errorText(err.detail) || 'Failed to create job', 'danger');
             return;
         }
         showToast('Job created successfully!', 'success');
@@ -271,7 +277,7 @@ window.viewJobDetails = async function (jobId) {
                 <div class="col-md-6">
                     <div class="card bg-body-tertiary border p-3 h-100">
                         <h6 class="fw-bold text-muted text-uppercase small mb-2">Priority & Scheduling</h6>
-                        <p class="mb-1"><strong>Priority:</strong> ${job.priority} ${['(Lowest)', '', '(Highest)'][job.priority - 1] || ''}</p>
+                        <p class="mb-1"><strong>Priority:</strong> ${job.priority} ${['(Highest)', '', '(Lowest)'][job.priority - 1] || ''}</p>
                         <p class="mb-1"><strong>Effective Priority:</strong> ${job.effective_priority}</p>
                         <p class="mb-1"><strong>Scheduled:</strong> ${formatWAT(job.scheduled_at)}</p>
                         <p class="mb-0"><strong>Created:</strong> ${formatWAT(job.created_at)}</p>
