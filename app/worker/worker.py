@@ -122,7 +122,7 @@ class WorkerEngine:
                 if job.type == "email":
                     await process_email_job(job.id, job.payload)
                 else:
-                    logger.warning(f"Unknown job type: {job.type}")
+                    raise ValueError(f"Unknown job type: {job.type}")
                     
                 job.status = JobStatus.COMPLETED
                 job.error_message = ""
