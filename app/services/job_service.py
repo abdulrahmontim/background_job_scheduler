@@ -8,7 +8,6 @@ from uuid import UUID
 from app.repositories.job_repository import JobQuery
 from app.models.job import Job, JobStatus
 from app.schemas.job import JobCreate
-# from app.repositories.dlq_repository import DLQQuery
 
 
 class JobService:

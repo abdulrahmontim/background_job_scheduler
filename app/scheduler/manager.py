@@ -1,11 +1,9 @@
 import asyncio
 import structlog
-import json
-import uuid
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timezone
 from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.dag.resolver import dependencies_are_met
 from app.database import AsyncSessionLocal
 from app.models.job import Job, JobStatus
 from app.scheduler.heap import MinHeap, JobNode
@@ -18,7 +16,7 @@ MAX_JOBS_IN_HEAP = 100
 
 
 class JobPoller:
-    def __init__(self, heap: MinHeap, poll_interval: int = 5):
+    def __init__(self, heap: MinHeap, poll_interval: float = 5):
         self.heap = heap
         self.poll_interval = poll_interval
         self.is_running = False
@@ -36,51 +34,6 @@ class JobPoller:
         self.is_running = False
         logger.info("Job Poller Engine stopped")
         
-    async def _is_topologically_ready(self, session, job: Job) -> bool:
-        """Evaluates dependencies. Returns True ONLY if all parent jobs are COMPLETED."""
-        if not job.dependencies:
-            return True
-            
-        deps = job.dependencies
-        
-        # 1. Parse JSON if it's stored as a string
-        if isinstance(deps, str):
-            import json
-            try:
-                deps = json.loads(deps)
-            except json.JSONDecodeError:
-                return True
-                
-        if not deps:
-            return True
-
-        # 2. Force convert EVERY item into a real uuid.UUID object
-        import uuid
-        parsed_deps = []
-        for d in deps:
-            if isinstance(d, uuid.UUID):
-                parsed_deps.append(d)
-            else:
-                try:
-                    # Cast to string first to safely handle ints or malformed types
-                    parsed_deps.append(uuid.UUID(str(d)))
-                except ValueError:
-                    continue # Ignore invalid UUIDs
-
-        if not parsed_deps:
-            return True
-
-        # 3. CRITICAL FIX: Pass `parsed_deps` to the in_() clause, NOT `deps`
-        query = select(Job.id).where(
-            Job.id.in_(parsed_deps),
-            Job.status != JobStatus.COMPLETED
-        )
-        
-        result = await session.execute(query)
-        blocking_parents = result.scalars().all()
-
-        return len(blocking_parents) == 0
-
     async def _fetch_and_load_jobs(self):
         free_places = MAX_JOBS_IN_HEAP - len(self.heap)
         if free_places <= 0:
@@ -108,7 +61,7 @@ class JobPoller:
                 if loaded_count >= free_places:
                     break
                 # PHASE 5.2: DAG Gatekeeper check
-                if not await self._is_topologically_ready(session, job):
+                if not await dependencies_are_met(session, job):
                     continue  # Skip this job, let it stay PENDING
 
                 job.status = JobStatus.PROCESSING

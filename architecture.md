@@ -36,7 +36,7 @@ An async-first background job scheduler with a MinHeap priority queue, topologic
 
 ## Phase 5: Topological DAG Resolver
 - **Dependencies Column**: JSONB array of parent job UUIDs on the `jobs` table.
-- **Gatekeeper** (`_is_topologically_ready` in `app/scheduler/manager.py` and `app/worker/worker.py`): Before a job enters the heap, all parent IDs are queried. If any parent has `status != 'completed'`, the job is skipped (remains PENDING) until its dependencies clear.
+- **Gatekeeper** (`dependencies_are_met` in `app/dag/resolver.py`, called by `JobPoller`): Before a job enters the heap, all parent IDs are queried. If any parent has `status != 'completed'`, the job is skipped (remains PENDING) until its dependencies clear.
 - **UUID Coercion**: Handles dependencies stored as strings, UUID objects, or JSON strings.
 
 ## Phase 6: Real-Time Oscilloscope Dashboard
@@ -78,8 +78,8 @@ An async-first background job scheduler with a MinHeap priority queue, topologic
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `DATABASE_URL` | `postgresql+asyncpg://...` | Async PostgreSQL DSN |
-| `STARVATION_THRESHOLD_SECONDS` | 120 | Seconds before job considered starved |
-| `STARVATION_CHECK_INTERVAL_SECONDS` | 30 | Daemon tick interval |
+| `STARVATION_THRESHOLD_SECONDS` | 900 | Seconds before job considered starved |
+| `STARVATION_CHECK_INTERVAL_SECONDS` | 60 | Daemon tick interval |
 | `WORKER_POLL_INTERVAL` | 3.0 | Worker DB poll interval (seconds) |
 | `MAX_RETRIES` | 3 | Max retry attempts before DLQ |
 | `CONCURRENCY_LIMIT` | 10 | Max concurrent job executions |

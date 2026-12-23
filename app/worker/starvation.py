@@ -5,6 +5,7 @@ from sqlalchemy import update
 
 from typing import cast
 from sqlalchemy.engine import CursorResult
+from app.config import get_settings
 from app.database import AsyncSessionLocal
 from app.models.job import Job, JobStatus
 
@@ -14,8 +15,9 @@ async def starvation_daemon():
     """
     Background ticker that runs continuously to monitor for starved jobs.
     """
-    threshold_seconds = 900  # 15 minutes threshold
-    check_interval = 60      # Run every 60 seconds
+    settings = get_settings()
+    threshold_seconds = settings.STARVATION_THRESHOLD_SECONDS
+    check_interval = settings.STARVATION_CHECK_INTERVAL_SECONDS
     
     logger.info("Starvation daemon initialized.")
     
