@@ -42,6 +42,12 @@ EMAIL_FAILURE_RATE=0.3
 EOF
 fi
 
+# ── Dashboard password ────────────────────────
+# Also covers servers whose .env was made before the password existed.
+if ! sudo grep -q '^DASHBOARD_PASSWORD=.' .env; then
+    echo "DASHBOARD_PASSWORD=$(openssl rand -hex 16)" | sudo tee -a .env > /dev/null
+fi
+
 # ── 5. SSL certificate (Let's Encrypt) ────────
 sudo certbot --nginx \
     --non-interactive \
@@ -105,5 +111,6 @@ sudo docker compose -f /opt/scheduler/docker-compose.yml up --build -d
 echo "==> Deployment complete!"
 echo "    API + Dashboard: https://$DOMAIN"
 echo "    API docs:        https://$DOMAIN/docs"
+echo "    Login:           user name admin, password: sudo grep DASHBOARD_PASSWORD /opt/scheduler/.env"
 echo ""
 echo "    Worker runs as a companion container (docker logs -f scheduler_worker_1)."

@@ -12,6 +12,7 @@ class Settings(BaseSettings):
     STARVATION_CHECK_INTERVAL_SECONDS: int = 30
     DLQ_ALERT_THRESHOLD: int = 10
     ALERT_EMAIL: str = "admin@dilamme.com"
+    DASHBOARD_PASSWORD: str = ""
     
     model_config = SettingsConfigDict(env_file=".env")
 
