@@ -12,6 +12,10 @@ from app.scheduler.heap import MinHeap, JobNode
 
 logger = structlog.get_logger(__name__)
 
+# Jobs beyond this wait in the database, where the starvation daemon can still
+# raise their priority. Once a job is in the heap its place is fixed.
+MAX_JOBS_IN_HEAP = 100
+
 
 class JobPoller:
     def __init__(self, heap: MinHeap, poll_interval: int = 5):
@@ -78,12 +82,19 @@ class JobPoller:
         return len(blocking_parents) == 0
 
     async def _fetch_and_load_jobs(self):
+        free_places = MAX_JOBS_IN_HEAP - len(self.heap)
+        if free_places <= 0:
+            return
+
         async with AsyncSessionLocal() as session:
+            nodes = []
             now = datetime.now(timezone.utc)
 
             query = select(Job).where(
                 Job.status == JobStatus.PENDING,
                 Job.scheduled_at <= now
+            ).order_by(
+                Job.effective_priority, Job.scheduled_at
             ).with_for_update(skip_locked=True)
             
             result = await session.execute(query)
@@ -94,6 +105,8 @@ class JobPoller:
             
             loaded_count = 0
             for job in jobs:
+                if loaded_count >= free_places:
+                    break
                 # PHASE 5.2: DAG Gatekeeper check
                 if not await self._is_topologically_ready(session, job):
                     continue  # Skip this job, let it stay PENDING
@@ -106,9 +119,14 @@ class JobPoller:
                     scheduled_at=job.scheduled_at,
                     created_at=job.created_at
                 )
-                self.heap.push(node)
+                nodes.append(node)
                 loaded_count += 1
                 
             await session.commit()
+
+            # Push only after the commit. Until then these rows are locked, and
+            # a worker that popped one would skip it and lose it for good.
+            for node in nodes:
+                self.heap.push(node)
             if loaded_count > 0:
                 logger.info(f"Loaded {loaded_count} jobs into the MinHeap")
