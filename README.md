@@ -131,15 +131,23 @@ Extra fields not listed above → **422**.
 }
 ```
 
-**Errors:** `422` — missing/invalid fields, out-of-range priority, extra fields.
+**Errors:** `422` — missing/invalid fields, out-of-range priority, extra fields, `type` over 50 characters, `interval` below 1, or dependencies that do not exist.
 
 ---
 
-### 2. List All Jobs
+### 2. List Jobs
 
 `GET /api/jobs`
 
-Returns all jobs ordered by `created_at` descending (newest first).
+Returns jobs ordered by `created_at` descending (newest first), one page at a time.
+
+**Query params**
+
+| Param    | Default | Description                                      |
+|----------|---------|--------------------------------------------------|
+| `status` | —       | Only jobs with this status, e.g. `failed`        |
+| `limit`  | `50`    | Page size, 1–200                                 |
+| `offset` | `0`     | How many jobs to skip                            |
 
 **Response: `200 OK`**
 
@@ -161,7 +169,7 @@ Returns all jobs ordered by `created_at` descending (newest first).
 ]
 ```
 
-**Errors:** None (always returns array, possibly empty).
+**Errors:** `422` — invalid `status`, `limit` or `offset`.
 
 ---
 
@@ -195,7 +203,7 @@ Returns jobs where `status == "pending"` and `scheduled_at` is in the past. Limi
 
 `POST /api/jobs/{job_id}/cancel`
 
-Cancels a job. Works on `PENDING`, `PROCESSING`, `FAILED`, and already `CANCELLED` jobs. **Does not** work on `COMPLETED` jobs.
+Cancels a job. Works on `PENDING`, `PROCESSING`, `FAILED`, and already `CANCELLED` jobs. **Does not** work on `COMPLETED` jobs. If the job is running right now, the request waits for it to end, and returns `409` if it completed.
 
 **Path params**
 

@@ -18,6 +18,10 @@ class JobService:
     async def create_job(
         self, data: JobCreate
     ):
+        missing = await self.query.find_missing_ids([UUID(d) for d in data.dependencies])
+        if missing:
+            raise ValueError(f"Unknown dependencies: {', '.join(str(m) for m in missing)}")
+
         job = Job(
             type=data.type,
             payload=data.payload,
@@ -31,8 +35,8 @@ class JobService:
         return created_job
     
 
-    async def list_jobs(self):
-        response = await self.query.list_jobs()
+    async def list_jobs(self, status: JobStatus | None = None, limit: int = 50, offset: int = 0):
+        response = await self.query.list_jobs(status=status, limit=limit, offset=offset)
         return response
     
     
@@ -43,7 +47,7 @@ class JobService:
     
     async def cancel_job(self, job_id: UUID):
         
-        job = await self.query.get_job_by_id(job_id)
+        job = await self.query.get_job_for_update(job_id)
         
         if not job:
             return None

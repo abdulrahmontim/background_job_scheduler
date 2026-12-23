@@ -27,6 +27,13 @@ class JobQuery:
         return job
 
 
+    async def find_missing_ids(self, job_ids: list[UUID]) -> list[UUID]:
+        if not job_ids:
+            return []
+        found = set(await self.db.scalars(select(Job.id).where(Job.id.in_(job_ids))))
+        return [job_id for job_id in job_ids if job_id not in found]
+
+
     async def get_job_by_id(self, job_id: UUID):
         job = await self.db.get(Job, job_id)
         if job and isinstance(job.payload, str):
@@ -35,6 +42,11 @@ class JobQuery:
             except Exception as e:
                 structlog.get_logger(__name__).exception("Something went wrong, couldn't load job. Error: {e}")
         return job
+
+
+    async def get_job_for_update(self, job_id: UUID):
+        """Lock the row, waiting for a worker that is running this job."""
+        return await self.db.get(Job, job_id, with_for_update=True, populate_existing=True)
 
 
     async def list_jobs(
