@@ -6,6 +6,7 @@ from sqlalchemy import select
 from app.dag.resolver import dependencies_are_met
 from app.database import AsyncSessionLocal
 from app.models.job import Job, JobStatus
+from app.scheduler.dependents import update_dependents
 from app.scheduler.heap import MinHeap, JobNode
 
 logger = structlog.get_logger(__name__)
@@ -25,6 +26,8 @@ class JobPoller:
         self.is_running = True
         while self.is_running:
             try:
+                async with AsyncSessionLocal() as session:
+                    await update_dependents(session)
                 await self._fetch_and_load_jobs()
             except Exception as e:
                 logger.error(f"Error fetching jobs: {e}")
