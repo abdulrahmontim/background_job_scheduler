@@ -1,0 +1,6 @@
+# Extra settings for development: lets programs on your machine reach the
+# database. Not used in production.
+services:
+  db:
+    ports:
+      - "127.0.0.1:5432:5432"

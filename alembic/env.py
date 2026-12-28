@@ -1,4 +1,3 @@
-import os
 import asyncio
 from logging.config import fileConfig
 
@@ -9,6 +8,7 @@ from dotenv import load_dotenv
 
 from alembic import context
 
+from app.config import get_settings
 from app.database import Base
 from app.models.job import Job
 from app.models.dlq import DeadLetterJob
@@ -21,12 +21,13 @@ config = context.config
 
 config.set_main_option(
     "sqlalchemy.url", 
-    os.environ["DATABASE_URL"]
+    get_settings().DATABASE_URL.replace("%", "%%")
 )
 
 # Interpret the config file for Python logging.
 # This line sets up loggers basically.
-if config.config_file_name is not None:
+# app.migrate runs inside the worker, which has set up its own logging.
+if config.config_file_name is not None and not config.attributes.get("keep_logging"):
     fileConfig(config.config_file_name)
 
 # add your model's MetaData object here
