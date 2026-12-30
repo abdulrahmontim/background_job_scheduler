@@ -27,6 +27,7 @@ def test_job_table_metadata():
         "effective_priority",
         "dependencies",
         "error_message",
+        "worker_id",
     }
 
     assert columns["id"].primary_key is True

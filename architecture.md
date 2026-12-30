@@ -15,7 +15,11 @@ An async-first background job scheduler with a MinHeap priority queue, topologic
 - **Exponential Backoff**: Failed jobs retry with `2^retry_count` delay (jittered). After 3 failures, routed to the Dead Letter Queue.
 - **Email Handler** (`app/handlers/email_handler.py`): Simulated email processing with configurable failure rate.
 
-- **Crash Recovery** (`app/worker/recovery.py`): On start, jobs left in `PROCESSING` by a dead worker go back to PENDING. This only happens when no other worker is alive, which is checked with a Postgres advisory lock. A job may therefore run twice if the worker dies after doing the work but before saving it, so handlers should be safe to repeat.
+- **Crash Recovery** (`app/worker/recovery.py`): Each worker has a random ID, writes it to `jobs.worker_id` when it claims a job, and holds a Postgres advisory lock on it for as long as it lives. At startup and every `RECOVERY_INTERVAL_SECONDS`, a worker looks at the PROCESSING jobs of other workers. If it can take an owner's lock, that owner is dead, and its jobs go back to PENDING. Rows that are locked are skipped, because someone is still running them.
+  - **Ownership**: Before running a job, a worker checks that the job still has its ID, so a job that was rescued is not run from the old heap.
+  - **Older versions**: PROCESSING jobs without a `worker_id` were claimed by a version that shared one lock between all workers. They are rescued only when nobody holds that lock.
+  - **SQLite** has no advisory locks, so it supports a single worker, and jobs are rescued only at startup.
+  - A job may run twice if the worker dies after doing the work but before saving it, so handlers should be safe to repeat.
 
 ## Phase 3: Dead Letter Queue
 - **DLQ Table** (`app/models/dlq.py`): Stores permanently failed jobs with original ID, type, payload, error message, and failure timestamp.
@@ -84,3 +88,4 @@ An async-first background job scheduler with a MinHeap priority queue, topologic
 | `WORKER_POLL_INTERVAL` | 3.0 | Worker DB poll interval (seconds) |
 | `MAX_RETRIES` | 3 | Max retry attempts before DLQ |
 | `CONCURRENCY_LIMIT` | 10 | Max concurrent job executions |
+| `RECOVERY_INTERVAL_SECONDS` | 30 | How often to look for jobs of dead workers (seconds) |

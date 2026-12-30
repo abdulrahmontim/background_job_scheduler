@@ -10,6 +10,7 @@ class Settings(BaseSettings):
     CONCURRENCY_LIMIT: int = 10
     STARVATION_THRESHOLD_SECONDS: int = 900
     STARVATION_CHECK_INTERVAL_SECONDS: int = 60
+    RECOVERY_INTERVAL_SECONDS: int = 30
     DLQ_ALERT_THRESHOLD: int = 10
     ALERT_EMAIL: str = "admin@dilamme.com"
     DASHBOARD_PASSWORD: str = ""

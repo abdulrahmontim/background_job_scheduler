@@ -98,6 +98,7 @@ class JobQuery:
             return None
         
         job.status = JobStatus.CANCELLED
+        job.worker_id = None
         await self.db.commit()
         await self.db.refresh(job)
         return await self.db.get(Job, job_id)

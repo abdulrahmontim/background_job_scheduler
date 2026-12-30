@@ -1,4 +1,4 @@
-from sqlalchemy import JSON, String, Integer, Enum, Text
+from sqlalchemy import JSON, BigInteger, String, Integer, Enum, Text
 from sqlalchemy import DateTime
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
@@ -39,4 +39,7 @@ class Job(Base):
     
     dependencies: Mapped[list[str]] = mapped_column(JSON, default=list,nullable=False)
     error_message: Mapped[str] = mapped_column(Text, nullable=True)
+    
+    # The worker that claimed this job. Empty unless the job is PROCESSING.
+    worker_id: Mapped[int] = mapped_column(BigInteger, nullable=True)
     

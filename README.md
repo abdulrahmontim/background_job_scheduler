@@ -394,6 +394,7 @@ or is cancelled. If that job is retried, the waiting job returns to PENDING.
 | `CONCURRENCY_LIMIT`             | `10`                                             | Max concurrent jobs             |
 | `STARVATION_THRESHOLD_SECONDS`  | `900`                                            | Time before priority boost (s)  |
 | `STARVATION_CHECK_INTERVAL_SECONDS` | `60`                                         | Starvation daemon tick (s)      |
+| `RECOVERY_INTERVAL_SECONDS`     | `30`                                             | How often to look for jobs of dead workers (s) |
 | `DLQ_ALERT_THRESHOLD`           | `10`                                             | DLQ count before email alert    |
 | `ALERT_EMAIL`                   | `admin@dilamme.com`                              | Alert recipient                 |
 | `DASHBOARD_PASSWORD`            | —                                                | Dashboard and API password (required) |

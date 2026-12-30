@@ -17,7 +17,8 @@ logger = structlog.get_logger(__name__)
 settings = get_settings()
 
 class WorkerEngine:
-    def __init__(self, heap: MinHeap):
+    def __init__(self, heap: MinHeap, worker_id: int | None = None):
+        self.worker_id = worker_id
         self.poll_interval = settings.WORKER_POLL_INTERVAL
         self.max_retries = settings.MAX_RETRIES
         self.concurrency_limit = settings.CONCURRENCY_LIMIT
@@ -87,6 +88,10 @@ class WorkerEngine:
             if job.status == JobStatus.CANCELLED:
                 logger.info(f"Job {job.id} was cancelled. Skipping.")
                 return
+
+            if job.worker_id != self.worker_id:
+                logger.warning(f"Job {job.id} no longer belongs to this worker. Skipping.")
+                return
                 
             try:
                 if job.type == "email":
@@ -95,6 +100,7 @@ class WorkerEngine:
                     raise ValueError(f"Unknown job type: {job.type}")
                     
                 job.status = JobStatus.COMPLETED
+                job.worker_id = None
                 job.error_message = ""
                 
                 if job.interval:
@@ -115,6 +121,7 @@ class WorkerEngine:
                     logger.info(f"Recurring clone for Job {job.id} scheduled next at {new_scheduled_time}")
                     
             except Exception as e:
+                job.worker_id = None
                 job.retry_count += 1
                 job.error_message = str(e)
 
