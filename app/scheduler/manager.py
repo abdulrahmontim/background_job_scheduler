@@ -1,7 +1,7 @@
 import asyncio
 import structlog
 from datetime import datetime, timezone
-from sqlalchemy import select
+from sqlalchemy import select, tuple_
 
 from app.dag.resolver import dependencies_are_met
 from app.database import AsyncSessionLocal
@@ -14,6 +14,9 @@ logger = structlog.get_logger(__name__)
 # Jobs beyond this wait in the database, where the starvation daemon can still
 # raise their priority. Once a job is in the heap its place is fixed.
 MAX_JOBS_IN_HEAP = 100
+
+# How many due jobs to read and lock at a time.
+PAGE_SIZE = 100
 
 
 class JobPoller:
@@ -37,6 +40,25 @@ class JobPoller:
         self.is_running = False
         logger.info("Job Poller Engine stopped")
         
+    async def _due_jobs(self, session):
+        """Yields due jobs, most urgent first, locking one page at a time."""
+        now = datetime.now(timezone.utc)
+        position = tuple_(Job.effective_priority, Job.scheduled_at, Job.id)
+        query = select(Job).where(
+            Job.status == JobStatus.PENDING,
+            Job.scheduled_at <= now
+        ).order_by(*position).limit(PAGE_SIZE).with_for_update(skip_locked=True)
+
+        page = (await session.scalars(query)).all()
+        while page:
+            for job in page:
+                yield job
+            # Continue after the last job instead of using OFFSET, which would
+            # miss jobs when other workers claim some between two pages.
+            last = page[-1]
+            after_last = position > (last.effective_priority, last.scheduled_at, last.id)
+            page = (await session.scalars(query.where(after_last))).all()
+
     async def _fetch_and_load_jobs(self):
         free_places = MAX_JOBS_IN_HEAP - len(self.heap)
         if free_places <= 0:
@@ -44,25 +66,8 @@ class JobPoller:
 
         async with AsyncSessionLocal() as session:
             nodes = []
-            now = datetime.now(timezone.utc)
-
-            query = select(Job).where(
-                Job.status == JobStatus.PENDING,
-                Job.scheduled_at <= now
-            ).order_by(
-                Job.effective_priority, Job.scheduled_at
-            ).with_for_update(skip_locked=True)
-            
-            result = await session.execute(query)
-            jobs = result.scalars().all()
-            
-            if not jobs:
-                return
-            
             loaded_count = 0
-            for job in jobs:
-                if loaded_count >= free_places:
-                    break
+            async for job in self._due_jobs(session):
                 # PHASE 5.2: DAG Gatekeeper check
                 if not await dependencies_are_met(session, job):
                     continue  # Skip this job, let it stay PENDING
@@ -77,6 +82,8 @@ class JobPoller:
                 )
                 nodes.append(node)
                 loaded_count += 1
+                if loaded_count >= free_places:
+                    break
                 
             await session.commit()
 
