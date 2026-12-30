@@ -31,7 +31,7 @@ An async-first background job scheduler with a MinHeap priority queue, topologic
     AND scheduled_at <= NOW() - INTERVAL '15 minutes'
     AND effective_priority > 1
   ```
-- **Backlog**: `JobPoller` keeps at most 100 jobs in the heap, most urgent first. The rest stay PENDING in the database, where the daemon can boost them.
+- **Backlog**: `JobPoller` keeps at most 100 jobs in the heap, most urgent first. The rest stay PENDING in the database, where the daemon can boost them. Due jobs are read and locked in pages of 100, until the free places are filled or no due jobs are left, so jobs blocked by a dependency do not use up places.
 - **Design**: Only `effective_priority` is mutated; baseline `priority` remains immutable. The daemon is started as a background `asyncio.Task` inside `WorkerEngine.start()`.
 
 ## Phase 5: Topological DAG Resolver
