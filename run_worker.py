@@ -39,12 +39,14 @@ async def main():
     # 2. Initialize the shared memory architecture
     heap = MinHeap()
     
-    # 3. Boot the Producer (polls DB every 3 seconds) and Consumer
-    loader = JobPoller(heap, poll_interval=get_settings().WORKER_POLL_INTERVAL)
-    worker = WorkerEngine(heap)
+    # Every worker has its own ID, so others can tell whose jobs are whose
+    presence = WorkerPresence(engine, interval=get_settings().RECOVERY_INTERVAL_SECONDS)
 
-    # Rescue jobs from a crashed worker before polling begins
-    presence = WorkerPresence(engine)
+    # 3. Boot the Producer (polls DB every 3 seconds) and Consumer
+    loader = JobPoller(heap, poll_interval=get_settings().WORKER_POLL_INTERVAL, worker_id=presence.worker_id)
+    worker = WorkerEngine(heap, worker_id=presence.worker_id)
+
+    # Rescue jobs from dead workers before polling begins, and keep doing so
     await presence.start()
 
     # 4. Run both infinite loops side-by-side

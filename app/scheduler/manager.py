@@ -20,8 +20,9 @@ PAGE_SIZE = 100
 
 
 class JobPoller:
-    def __init__(self, heap: MinHeap, poll_interval: float = 5):
+    def __init__(self, heap: MinHeap, poll_interval: float = 5, worker_id: int | None = None):
         self.heap = heap
+        self.worker_id = worker_id
         self.poll_interval = poll_interval
         self.is_running = False
         
@@ -73,6 +74,7 @@ class JobPoller:
                     continue  # Skip this job, let it stay PENDING
 
                 job.status = JobStatus.PROCESSING
+                job.worker_id = self.worker_id
                 
                 node = JobNode(
                     job_id=job.id,
